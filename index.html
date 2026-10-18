@@ -19423,8 +19423,8 @@
   }
 };
 
-    let currentSectionId = "basit_zamanlar";
-    let currentRuleId = "simdiki_zaman";
+    let currentSectionId = null;
+    let currentRuleId = null;
     let currentQuestionBatchIndex = 0;
     let currentSpeakingIndex = 0;
     let recognitionInstance = null;
@@ -19600,6 +19600,10 @@
 
     function goBackToCatalog() {
       showCatalogView(true);
+      if (currentSectionId) {
+        const item = document.getElementById(`accordion_${currentSectionId}`);
+        if (item) item.classList.add('open');
+      }
       showToast('📚 عدت إلى فهرس القواعد الشامل');
     }
 
@@ -19660,7 +19664,7 @@
       Object.keys(database).forEach(secKey => {
         const sec = database[secKey];
         const item = document.createElement('div');
-        item.className = 'accordion-item open'; // مفتوحة افتراضياً لسهولة الاستعراض السريع
+        item.className = 'accordion-item'; // مغلقة افتراضياً عند الدخول
         item.id = `accordion_${secKey}`;
 
         item.innerHTML = `
@@ -19687,7 +19691,7 @@
         const rulesGrid = item.querySelector(`#rulesGrid_${secKey}`);
         sec.rules.forEach(rule => {
           const chip = document.createElement('div');
-          chip.className = 'rule-chip' + (rule.id === currentRuleId ? ' selected' : '');
+          chip.className = 'rule-chip' + (currentRuleId && rule.id === currentRuleId ? ' selected' : '');
           chip.id = `chip_${rule.id}`;
           chip.onclick = () => openRulePracticePage(secKey, rule.id, true);
 
@@ -19708,7 +19712,11 @@
 
     function toggleAccordion(secKey) {
       const item = document.getElementById(`accordion_${secKey}`);
-      item.classList.toggle('open');
+      const isCurrentlyOpen = item.classList.contains('open');
+      document.querySelectorAll('.accordion-item').forEach(it => it.classList.remove('open'));
+      if (!isCurrentlyOpen) {
+        item.classList.add('open');
+      }
     }
 
     function populateDropdown() {
@@ -19730,7 +19738,7 @@
         select.appendChild(group);
       });
 
-      select.value = currentRuleId;
+      select.value = currentRuleId || "";
     }
 
     function onDropdownRuleChange() {
@@ -19763,7 +19771,10 @@
       const query = document.getElementById('ruleSearchInput').value.trim().toLowerCase();
       if (!query) {
         document.querySelectorAll('.rule-chip').forEach(c => c.style.display = 'flex');
-        document.querySelectorAll('.accordion-item').forEach(it => it.style.display = 'block');
+        document.querySelectorAll('.accordion-item').forEach(it => {
+          it.style.display = 'block';
+          it.classList.remove('open');
+        });
         return;
       }
 
